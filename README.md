@@ -47,7 +47,7 @@ for s in wide disc marrow muscle; do blender -b data/spine.blend -P scripts/rend
 
 All four are 1440×1800. The page also loads `cameras.js` (in git) and `../js/*.js` (v1, parent folder).
 
-Every iteration also keeps numbered copies that match its git tag: `renders/v3.1_01_wide.png` … `renders/v3.1_04_muscle.png`. Small JPEG previews, Playwright screenshots and side-by-sides with the reference are committed in `shots/`.
+Every iteration also keeps numbered copies that match its git tag: `renders/v3.1_01_wide.png` … `renders/v3.1_04_muscle.png` and `recordings/v3.2_01_pushin.mp4`. Small JPEG previews, Playwright screenshots and side-by-sides with the reference are committed in `shots/`.
 
 ## Tissue construction (all procedural)
 
@@ -78,6 +78,7 @@ All stills render on the **CPU** (Apple M4, 10 cores, 16 GB) in Cycles at 1440×
 
 Building the scene takes about 30 s: about 20 s for the maps and 10 s for the build. Quick look-dev renders at 33 % / 32 spp took 13–20 s each.
 
+`recordings/v3.2_01_pushin.mp4` is a real 3-D camera push-in on the marrow shot (36 frames at 18 fps, 576×720, 16 spp, CPU; 21 min 08 s in total, about 35 s per frame) made by `scripts/anim.py`. It shows parallax and changing depth of field, which the page's Ken Burns moves on stills cannot.
 
 **GPU (Metal) was abandoned.** On the first run Cycles has to compile its Metal kernels. After 35+ minutes the compile was still running and `MTLCompilerService` had grown to about 9 GB of RAM. On a 16 GB machine that also runs Docker, Chrome and other sessions, this pushed swap to 13 GB and stalled everything. On the CPU, without the compile, a full still takes 9–17 min.
 
@@ -101,3 +102,4 @@ Building the scene takes about 30 s: about 20 s for the maps and 10 s for the bu
 | Tag | What |
 |---|---|
 | `v3.1` | First Cycles stills (wide, disc, marrow, muscle; CPU, 9–17 min each) and the working composite page with live v1 physics. |
+| `v3.2` | A true 3-D camera push-in on the marrow shot (`scripts/anim.py`, 36 frames, 21 min CPU). |
