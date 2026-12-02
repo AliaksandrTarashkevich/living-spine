@@ -25,6 +25,7 @@ cd v4-prompt-pack
 node tools/make-placeholder.mjs                       # only for the layout placeholder
 node tools/render.mjs --plate placeholder --stills 0.5,4.5,10,15.5,20.5,26 --out renders/shots/v4.1   # screenshots first
 node tools/render.mjs --plate placeholder --frames    # 900 PNGs into frames/ (~2 min)
+# final video: --plate plate_01, tag v4.2 (see MOTION_SPEC §9 for its numbers)
 node tools/qa.mjs --out renders/qa/v4.1               # loop seam: last vs first frame
 tools/encode.sh v4.1                                  # renders/v4.1_spine-live.mp4 (refuses to overwrite)
 ```
@@ -37,7 +38,7 @@ Preview in a browser: `python3 -m http.server 8765` in this folder, then open `h
 
 1. Pick the variant. Check orientation first (anterior on the **left**, head up). Then check proportions: the body should be about 34 mm deep × 26–27 mm tall, the disc 9–11 mm, and the herniation at L4–L5.
 2. Create `calibration/plate_XX.json` with `plate: {name, file, width, height}`. Then click the landmarks in `tools/calibrate.html?plate=plate_XX`:
-   - **anchors**: the 4 endplate corners of L3, L4 and L5, the basivertebral foramen, and the spinous-process tips. These fit the thin-plate spline mm ↔ px.
+   - **anchors**: the 4 endplate corners of L3, L4 and L5 plus the posterior wall at the basivertebral level. The L4 height = 27 mm sets px/mm, and the plate's own body and disc heights then replace the model defaults (`levelFromPlate`). After that the thin-plate spline mm ↔ px is fitted. Skip the spinous-process tips (`*.sp`) when the generated posterior elements are out of proportion; anchoring them distorts the scale across the canal.
    - **canal pairs**: anterior and posterior wall of the CSF space at the same height, every ~6 mm, and every ~1.5 mm across the herniation. They give the canal profile, the stenosis and every canal number on screen.
    - **muscle**: the outline of the erector spinae and two points along a fibre. **points**: the ligamentum flavum and the fat.
    - Without a mouse: `node tools/grid.mjs --plate plate_XX --crop x,y,w` renders a crop with a pixel grid and the mapped model outlines, so the fit can be checked by eye.

@@ -73,9 +73,38 @@
     bvf: 'basivertebral foramen: notch in the middle of the posterior wall', sp: 'tip of the spinous process',
   };
 
+  // "Calibrate mm from a known size": the L4 body is taken as 27 mm tall. That sets px per mm,
+  // and from it the plate's own body heights, disc heights and body depth replace the v1 defaults
+  // (26 / 8.5–9 / 34 mm) before any model is built. So a millimetre in the disc model is the
+  // same millimetre as the scale bar.
+  V4.L4_MM = 27;
+  V4.levelFromPlate = (A) => {
+    const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const h = (n) => (d(A[`${n}.as`], A[`${n}.ai`]) + d(A[`${n}.ps`], A[`${n}.pi`])) / 2;
+    const gap = (u, l) => (d(A[`${u}.ai`], A[`${l}.as`]) + d(A[`${u}.pi`], A[`${l}.ps`])) / 2;
+    const k = h('L4') / V4.L4_MM;                       // px per mm
+    const depth = ['L3', 'L4', 'L5'].map((n) => (d(A[`${n}.as`], A[`${n}.ps`]) + d(A[`${n}.ai`], A[`${n}.pi`])) / 2);
+    const by = {}; for (const b of SP.bodies) by[b.name] = b;
+    const H = { L3: h('L3') / k, L4: V4.L4_MM, L5: h('L5') / k }, G = { 'L3–L4': gap('L3', 'L4') / k, 'L4–L5': gap('L4', 'L5') / k };
+    // stack around the L4 centre (y = 56 mm stays where v1 had it)
+    by.L4.y0 = 56 - H.L4 / 2; by.L4.y1 = 56 + H.L4 / 2;
+    by.L3.y0 = by.L4.y1 + G['L3–L4']; by.L3.y1 = by.L3.y0 + H.L3;
+    by.L5.y1 = by.L4.y0 - G['L4–L5']; by.L5.y0 = by.L5.y1 - H.L5;
+    const g0 = by.L3.y0 - by.L4.y1; // keep L2 and S1 ghosts at a plausible spacing
+    by.L2.y0 = by.L3.y1 + g0; by.L2.y1 = by.L2.y0 + H.L3;
+    by.S1.y1 = by.L5.y0 - G['L4–L5']; by.S1.y0 = by.S1.y1 - H.L5;
+    SP.W = depth.reduce((s, v) => s + v, 0) / depth.length / k;
+    SP.CEP_X = [2.8, SP.W - 2.8];
+    for (const b of SP.bodies) { b.h = b.y1 - b.y0; b.ym = (b.y0 + b.y1) / 2; }
+    for (const q of SP.discs) { q.y0 = q.L.y1; q.y1 = q.U.y0; q.h = q.y1 - q.y0; q.ym = (q.y0 + q.y1) / 2; }
+    return { pxPerMM: k, bodiesMM: H, discsMM: G, depthMM: SP.W };
+  };
+
   V4.Calibration = class {
     constructor(json) {
       this.json = json;
+      const A = json.anchors, need = ['L3', 'L4', 'L5'].every((n) => ['as', 'ps', 'ai', 'pi'].every((c) => A[`${n}.${c}`]));
+      this.levels = json.level !== false && need ? V4.levelFromPlate(A) : null;
       this.plateW = json.plate.width; this.plateH = json.plate.height;
       const mm = V4.anchorMM(), src = [], dst = [];
       for (const [k, px] of Object.entries(json.anchors)) if (mm[k] && px) { src.push(mm[k]); dst.push(px); }
@@ -130,6 +159,10 @@
       canal.yRef = SP.discs[1].ym; canal.dRef = canal.d(canal.yRef);
       canal.narrowing = 1 - dMin / canal.dRef;
       this.canal = canal;
+      // anterior internal venous plexus: the epidural gap between the posterior body wall and the
+      // measured dura (on some plates almost nothing), used by the marrow parcels after the foramen
+      const aL4 = canal.a(SP.bodies[2].ym);
+      SP.plexus = [SP.W + 0.1, Math.max(SP.W + 0.8, aL4 - 0.1)];
     }
     buildMeasures() {
       const m = this.json.measures;

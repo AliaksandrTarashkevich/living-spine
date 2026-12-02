@@ -10,7 +10,7 @@
 //    (0 → 24 h, snapshots every 10 min) and looked up by the story.
 (function () {
   const U = window.U, V4 = window.V4;
-  V4.FPS = 30; V4.LOOP = 30; V4.T_START = -3; V4.FRONT_MM = 2.0; V4.DISC_HOURS = 12;
+  V4.FPS = 30; V4.LOOP = 30; V4.T_START = -3; V4.FRONT_MM = 2.0; V4.DISC_HOURS = 8;
 
   V4.withRng = (rng, fn) => { const keep = Math.random; Math.random = rng; try { return fn(); } finally { Math.random = keep; } };
 

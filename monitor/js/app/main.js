@@ -33,6 +33,7 @@
     app.S = new V4.Shared(app.cal);
     app.story = new V4.Story(app.cal, V4.LAYOUT.vp);
     app.steady = app.S.discAt(24);
+    { const half = app.S.snaps[app.S.snaps.length - 1].front[0]; const s = app.S.snaps.find((q) => q.front[0] >= half - 1e-6); app.frontMeetH = s ? s.t / 3600 : null; }
     app.discField = (t) => { const h = app.story.discHours(t); if (h === null) return app.steady; if (app._df && app._df.hours === h) return app._df; return (app._df = app.S.discAt(h)); };
     const discClock = (t) => app.story.discHours(t);
     app.newWorld = () => { const w = new V4.World(app.S, SEED); w.discClock = discClock; return w; };
@@ -118,10 +119,10 @@
       { at: [c.a(c.yMin) - 1.2, c.yMin], off: [-90, 40], text: `HERNIATION L4–L5 · CANAL −${Math.round(c.narrowing * 100)} %`, col: '#ffcf9a', scene: ['wide', 'sten', 'csf', 'marrow'] },
       { at: [c.x(0.3, by.L3.ym + 4), by.L3.ym + 4], off: [70, -40], text: () => `CAUDA EQUINA · CSF ${Math.abs(csf().centre).toFixed(1)} mm/s ${csf().centre >= 0 ? '▲' : '▼'}`, scene: ['wide', 'csf', 'disc'] },
       { at: [c.p(by.L4.ym + 8) + 0.3, by.L4.ym + 8], off: [60, -30], text: 'DURA MATER', scene: ['csf', 'sten', 'marrow'] },
-      { at: [SP.W + 0.5, by.L4.ym], off: [70, 50], text: 'BASIVERTEBRAL FORAMEN', scene: ['marrow', 'wide'] },
+      { at: P.bvf4 || [SP.W + 0.5, by.L4.ym], off: [70, 50], text: 'BASIVERTEBRAL FORAMEN', scene: ['marrow', 'wide'] },
       { at: [(SP.plexus[0] + SP.plexus[1]) / 2, by.L4.ym + 7], off: [70, -40], text: 'ANT. INT. VENOUS PLEXUS', scene: ['marrow'] },
       { at: [12, by.L4.ym - 4], off: [-60, 60], text: 'RED MARROW · SINUSOIDS', scene: ['marrow'] },
-      { at: [90, SP.archYc(by.L4)], off: [60, -40], text: 'SPINOUS PROCESS L4', scene: ['wide', 'muscle'] },
+      { at: P.sp4 || [90, SP.archYc(by.L4)], off: [60, -40], text: 'SPINOUS PROCESS L4', scene: ['wide', 'muscle'] },
     ];
     if (P.lf) L.push({ at: P.lf, off: [50, -30], text: 'LIGAMENTUM FLAVUM', scene: ['wide', 'csf', 'muscle'] });
     if (cal.muscle) L.push({ at: cal.muscleCentre, off: [60, -50], text: () => `ERECTOR SPINAE · RBC ${(app.worldA.muscle.speed(app.S.boneF(app.worldA.t))).toFixed(2)} mm/s`, scene: ['wide', 'muscle'] });
@@ -149,7 +150,7 @@
       case 'disc': {
         const f = app.discField(t), h = app.story.discHours(t);
         return { alpha, head: '03 · DISC DIFFUSION', src: 'reaction–diffusion · Bibby 2005 metabolism · 0.3 mm grid',
-          body: `No vessels inside the disc. Glucose and O₂ diffuse in from the endplate capillaries and cells eat them on the way; lactate diffuses out. Starting from an empty disc, the front moves ∝ √t: fast at first, then slower.`,
+          body: `No vessels inside the disc. Glucose and O₂ diffuse in from the endplate capillaries and cells eat them on the way; lactate diffuses out. Starting from an empty disc, each front first spreads ∝ √t, then the two meet in the centre (fronts ${(V4.app.frontMeetH ?? 4).toFixed(0)} h).`,
           live: `t ${U.fmtClock((h ?? V4.DISC_HOURS) * 3600)}   front ${f.front[0].toFixed(1)} mm   centre glc ${f.c.g.toFixed(2)} mM` };
       }
       case 'marrow': {

@@ -25,7 +25,7 @@ const frames = new Map(), get = (i) => { if (!frames.has(i)) frames.set(i, gray(
 
 const N = files.length, steps = [];
 for (let i = 0; i < N - 1; i += 3) steps.push({ i, all: mad(get(i), get(i + 1), full), vp: mad(get(i), get(i + 1), VP) });
-const wide = steps.filter((s) => s.i < 45 || s.i > N - 46);
+const wide = steps.filter((s) => s.i < 45 || s.i > N - 40); // static wide shot only (camera still)
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const seam = { all: mad(get(N - 1), get(0), full), vp: mad(get(N - 1), get(0), VP) };
 const res = {
@@ -39,7 +39,7 @@ const res = {
 // steps every ~0.25 s, the timecode wraps at the seam). So the whole frame is compared with the
 // largest ordinary step inside the wide shots, every consecutive pair.
 const wideAll = [];
-for (let i = 0; i < N - 1; i++) if (i < 45 || i > N - 46) wideAll.push(mad(get(i), get(i + 1), full));
+for (let i = 0; i < N - 1; i++) if (i < 45 || i > N - 40) wideAll.push(mad(get(i), get(i + 1), full));
 res.stepWideMax = { all: Math.max(...wideAll) };
 res.seamRatio = res.seam.vp / res.stepWideMedian.vp;
 res.hudSeamVsWideMax = res.seam.all / res.stepWideMax.all;

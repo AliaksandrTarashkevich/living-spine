@@ -228,6 +228,7 @@
     viewportChrome(t, sc) {
       const ctx = this.ctx, v = V4.LAYOUT.vp, R = this.app.R, cal = this.app.cal;
       const c = R.centreMM(), pm = R.screenPxPerMM(c[0], c[1]);
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4; // readable on bright plates
       const zoom = R.cam.s / this.app.story.wide.s;
       // soft vignette so the chrome reads on any plate
       const g = ctx.createLinearGradient(0, v.y, 0, v.y + 70); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -256,6 +257,7 @@
       ctx.strokeStyle = TXT; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + bw, by); ctx.stroke();
       ctx.lineWidth = 1; for (const xx of [bx, bx + bw]) { ctx.beginPath(); ctx.moveTo(xx, by - 5); ctx.lineTo(xx, by + 3); ctx.stroke(); }
       this.small(bx + bw / 2, by - 8, `${len} mm`, TXT, 9, 'center', 700);
+      ctx.restore();
       this.leftRail(t); this.rightRail(t, sc, zoom);
     }
     leftRail(t) { // level ruler: mm ticks along the spine axis, L3/L4/L5 markers where they are on screen

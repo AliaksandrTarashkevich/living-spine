@@ -41,8 +41,8 @@
         for (let j = 0; j < N; j++) { const a = (2 * Math.PI * n * j) / N; re += u[j] * Math.cos(a); im -= u[j] * Math.sin(a); }
         this.cn.push([(2 * re) / N, (2 * im) / N]);
       }
-      // shape table S[hIndex][n][s] for half-widths from 2 to 9 mm in 0.05 mm steps
-      this.h0 = 1.5; this.hd = 0.05; this.NHt = Math.round((9.5 - this.h0) / this.hd) + 1;
+      // shape table S[hIndex][n][s] for half-widths from 0.3 to 9.5 mm in 0.05 mm steps
+      this.h0 = 0.3; this.hd = 0.05; this.NHt = Math.round((9.5 - this.h0) / this.hd) + 1;
       this.Stab = [];
       for (let q = 0; q < this.NHt; q++) this.Stab.push(this.shapes(this.h0 + q * this.hd));
       this.levelQ = new Int32Array(this.NL);

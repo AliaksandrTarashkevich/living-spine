@@ -8,11 +8,11 @@
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
   V4.SCENES = [
-    { id: 'csf', n: '01', title: 'CSF PULSE', target: () => [SP.duraA + 8, SP.discs[1].ym + 2], pxmm: 26 },
+    { id: 'csf', n: '01', title: 'CSF PULSE', target: (cal) => [(cal.canal.a(cal.canal.yRef) + cal.canal.p(cal.canal.yRef)) / 2, cal.canal.yRef], pxmm: 26 },
     { id: 'sten', n: '02', title: 'STENOSIS JET', target: (cal) => [(cal.canal.a(cal.canal.yMin) + cal.canal.p(cal.canal.yMin)) / 2 - 3, cal.canal.yMin + 1], pxmm: 26 },
     { id: 'disc', n: '03', title: 'DISC DIFFUSION', target: () => [SP.W / 2 + 1, SP.discs[1].ym], pxmm: 22 },
     { id: 'marrow', n: '04', title: 'MARROW DRAINAGE', target: () => [SP.W * 0.66, SP.bodies[2].ym], pxmm: 19 },
-    { id: 'muscle', n: '05', title: 'MUSCLE AT REST', target: (cal) => cal.muscleCentre, pxmm: 14 },
+    { id: 'muscle', n: '05', title: 'MUSCLE AT REST', target: (cal) => cal.muscleCentre, pxmm: 24 },
   ];
   V4.T_WIDE0 = 1.6; V4.SCENE_LEN = 5.4; V4.PUSH = 0.75; V4.PULL = 0.85;
 

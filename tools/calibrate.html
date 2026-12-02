@@ -114,7 +114,7 @@ function draw() {
 }
 async function gridMode() {
   document.getElementById('side').style.display = 'none';
-  const [gx, gy, gw] = q.get('grid').split(',').map(Number), out = 1000, s = out / gw, gh = Math.round(gw * 1.0);
+  const [gx, gy, gw] = q.get('grid').split(',').map(Number), out = Number(q.get('size') || 1000), s = out / gw, gh = Math.round(gw * 1.0);
   cv.width = out; cv.height = Math.round(gh * s); cv.style.position = 'static';
   try { cal = new V4.Calibration(J); } catch (e) { cal = null; }
   ctx.drawImage(img, gx, gy, gw, gh, 0, 0, out, cv.height);
