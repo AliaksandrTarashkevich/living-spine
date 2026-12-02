@@ -67,4 +67,9 @@ About 1,600 lines of new code, plus the unchanged v1 solvers.
 - **Physics** is exactly v1's (see `../README.md`). It is a 2-D midsagittal model, the CSF channel is planar, and muscle is not modelled.
 - **Look.** It reads as a high-end stylised CG render, not as a photograph. Compared with the reference, the bone is cleaner and more regular, its colours are more saturated, and it lacks the irregular wet translucency and dirt of real tissue.
 
-Screenshots for the side-by-side are in `shots/` (1000×1100 viewport, Playwright). `side-by-side-*.jpg` puts reference frames next to ours.
+Screenshots for the side-by-side are in `shots/`, named per git tag (`v2.1_NN_scene.png`, 1000×1100 viewport, Playwright). `v2.1_side_by_side_*.jpg` puts reference frames next to ours.
+
+## Iterations (git tags in this repo)
+- `v2.1`: first working version. It has procedural POM bone, a glassy disc, the sac trench with roots, the full HUD and 5 scenes, all driven by the v1 solvers.
+
+Large renders and recordings live in the ignored `renders/` and `recordings/` folders, named after the tag, e.g. `recordings/v2.1_01.mp4`.
