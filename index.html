@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Spine · Three.js</title>
+<link rel="stylesheet" href="css/hud.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+<!-- the v1 solvers, unchanged: classic scripts on window.SP / window.U -->
+<script src="js/sim/util.js"></script>
+<script src="js/sim/geometry.js"></script>
+<script src="js/sim/heart.js"></script>
+<script src="js/sim/csf.js"></script>
+<script src="js/sim/bone.js"></script>
+<script src="js/sim/disc.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud">
+  <header id="top">
+    <div class="id">
+      <div class="dim">lumbar spine · sagittal</div>
+      <div class="dim small">L2–S1 · 1 beat → 4 solved models</div>
+      <div class="live"><span class="dot"></span>LIVE <span id="clock">00:00.0</span> <span id="speed" class="dim">×1</span></div>
+    </div>
+    <div class="tr"><div class="lab">HR <span class="unit">bpm</span></div><div class="big g" id="v-hr">72</div><canvas id="tr-ecg"></canvas></div>
+    <div class="tr"><div class="lab">ART L3 <span class="unit">mmHg</span></div><div class="big y" id="v-art">117/77</div><canvas id="tr-art"></canvas></div>
+    <div class="tr"><div class="lab">CSF FLOW <span class="unit">mm/s</span></div><div class="big o" id="v-csf">+0.0</div><canvas id="tr-csf"></canvas></div>
+    <div class="tr"><div class="lab">INTRAOSSEOUS <span class="unit">mmHg</span></div><div class="big w" id="v-iop">24.0</div><canvas id="tr-iop"></canvas></div>
+    <div class="phasebox">
+      <canvas id="ring"></canvas>
+      <div><div id="phase">SYSTOLE</div><div id="phase-sub" class="dim small">CSF pushed down</div></div>
+    </div>
+    <div class="kv dim small"><div>canal L3–L4 <b id="canal-v">0 mm/s</b></div><div>stroke <b id="sv">0.27 mL</b></div></div>
+  </header>
+
+  <aside id="left"><div class="vlab">CSF</div><canvas id="csfbar"></canvas></aside>
+  <aside id="right"><div class="vlab">LEVEL</div><canvas id="levelbar"></canvas></aside>
+
+  <div id="callouts"><svg id="callout-svg"></svg></div>
+
+  <footer id="bottom">
+    <div id="scene-card">
+      <div id="scene-title">01 · LUMBAR SPINE</div>
+      <div id="scene-text"></div>
+      <div id="readout"></div>
+      <div id="scene-dots"></div>
+    </div>
+    <div id="code">
+      <div class="codehead"><span>model.js</span><span class="run">running</span></div>
+      <div id="code-body"></div>
+    </div>
+    <div id="prof">
+      <div class="codehead"><span>PROFILE ACROSS CANAL</span><span id="alpha" class="dim"></span></div>
+      <canvas id="profile"></canvas>
+    </div>
+  </footer>
+  <nav id="nav">
+    <button data-scene="0">01</button><button data-scene="1">02</button><button data-scene="2">03</button><button data-scene="3">04</button><button data-scene="4">05</button>
+    <span class="dim small">keys 1–5 · ←/→ · A auto · S slow · G nutrient map · H hide HUD · space pause</span>
+  </nav>
+</div>
+
+<div id="loading"><div class="spin"></div><div id="loading-msg">loading…</div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
