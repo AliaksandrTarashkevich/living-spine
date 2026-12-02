@@ -43,7 +43,12 @@ Preview in a browser: `python3 -m http.server 8765` in this folder, then open `h
    - **muscle**: the outline of the erector spinae and two points along a fibre. **points**: the ligamentum flavum and the fat.
    - Without a mouse: `node tools/grid.mjs --plate plate_XX --crop x,y,w` renders a crop with a pixel grid and the mapped model outlines, so the fit can be checked by eye.
 3. Render as above with `--plate plate_XX` and tag the next version.
-4. Clips: run `node tools/flow.mjs --plate plate_XX --clip assets/clips/clip_01.mp4` for each take. It registers the clip to the plate, measures motion in the bone, disc, herniation, CSF and muscle ROIs, and returns ACCEPT (with the cleanest 2–4 s window) or REJECT.
+4. Clips: `node tools/prep-clip.mjs --plate plate_XX` runs `tools/flow.mjs` on every take in `assets/clips/`:
+   - registers it to the plate (scale + shift, brightness-normalised);
+   - measures motion in the bone, disc, herniation, CSF and muscle ROIs;
+   - returns ACCEPT with the cleanest 2–4 s window, or REJECT.
+
+   It then keeps the best accepted take and cuts a loop of 30/n s with a 0.5 s cross-fade. The colour is matched to the plate, the frames go to `assets/clips/<take>_loop/`, and the result is described in `calibration/plate_XX.clip.json`. The monitor picks that file up automatically (`--noclip` / `?clip=0` to ignore it). The clip shows on the wide shot and pull-backs; on push-ins it hands over to the sharper still plate.
 
 ## Layout of the frame (1080×1350)
 

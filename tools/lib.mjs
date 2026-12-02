@@ -37,11 +37,11 @@ export async function browser() {
   const { chromium } = await import(findPlaywright());
   return chromium.launch({ executablePath: findChrome(), args: ['--disable-web-security', '--font-render-hinting=none'] });
 }
-export async function monitorPage(b, url, plate) {
+export async function monitorPage(b, url, plate, query = '') {
   const page = await b.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.error('[page]', e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.error('[console]', m.text()); });
-  await page.goto(`${url}/monitor/index.html?plate=${plate}`);
+  await page.goto(`${url}/monitor/index.html?plate=${plate}${query}`);
   const info = await page.evaluate(() => window.ready);
   return { page, info };
 }

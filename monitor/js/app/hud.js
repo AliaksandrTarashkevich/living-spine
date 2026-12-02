@@ -240,6 +240,7 @@
       this.small(L, T, 'SAG · MIDLINE · SPECIMEN', TXT, 9, 'left', 700);
       this.small(L, T + 12, `PLATE ${cal.json.plate.name}`, DIM, 8);
       this.small(L, T + 24, `CAL ${cal.nAnchors} anchors · ${cal.residPx.toFixed(1)} px rms`, DIM, 8);
+      if (this.app.clip && R.clipAlpha > 0.05) this.small(L, T + 36, `CLIP ${this.app.clip.m.clip} · loop ${this.app.clip.m.loop.toFixed(2)} s · bone ${this.app.clip.m.boneMedianMMs} mm/s`, DIM, 8);
       this.small(Rr, T, `ZOOM ×${zoom.toFixed(2)}`, TXT, 9, 'right', 700);
       this.small(Rr, T + 12, `${pm.toFixed(1)} px/mm`, DIM, 8, 'right');
       this.small(Rr, T + 24, `FOV ${(v.w / pm).toFixed(0)} × ${(v.h / pm).toFixed(0)} mm`, DIM, 8, 'right');

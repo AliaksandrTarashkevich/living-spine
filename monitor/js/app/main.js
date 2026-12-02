@@ -22,7 +22,7 @@
   }
   const loadImage = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('plate not found: ' + src)); im.src = src; });
 
-  V4.init = async function ({ plate }) {
+  V4.init = async function ({ plate, clip = true }) {
     const json = await (await fetch(`../calibration/${plate}.json`)).json();
     const img = await loadImage(`../assets/plates/${json.plate.file}`);
     const cv = document.createElement('canvas'); cv.width = json.plate.width; cv.height = json.plate.height;
@@ -41,10 +41,15 @@
     const canvas = document.getElementById('frame'), ctx = canvas.getContext('2d');
     app.ctx = ctx;
     app.R = new V4.Renderer(ctx, app.cal, cv, app.story, app.S);
+    // optional living-texture clip (calibration/<plate>.clip.json, written by tools/prep-clip.mjs)
+    if (clip) {
+      const r = await fetch(`../calibration/${plate}.clip.json`);
+      if (r.ok) { const meta = await r.json(); app.clip = new V4.Clip(meta, `../${meta.dir}`); }
+    }
     app.hud = new V4.HUD(ctx, app);
     app.labels = buildLabels(app);
     app.caption = (t, sc) => caption(app, t, sc);
-    window.renderAt = (t) => renderAt(app, t);
+    window.renderAt = async (t) => { if (app.clip) await app.clip.prepare(((t % V4.LOOP) + V4.LOOP) % V4.LOOP); return renderAt(app, t); };
     return describe(app);
   };
 
@@ -75,6 +80,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, V4.LAYOUT.W, V4.LAYOUT.H);
     R.drawPlate();
+    if (app.clip) R.clipAlpha = app.clip.alphaFor(cam), app.clip.draw(R, R.clipAlpha); else R.clipAlpha = 0;
     const on = (ids) => (ids.includes(id) ? sc.w : 0);
     const a = {
       csf: U.lerp(0.55, 1, on(['csf', 'sten'])), blood: U.lerp(0.5, 1, on(['marrow'])) * (1 - 0.7 * on(['disc'])),
@@ -100,7 +106,7 @@
     R.drawLabels(app.labels, id);
     hud.viewportChrome(t, sc);
     hud.draw(t, Math.round(t * V4.FPS), sc);
-    return { t, scene: id, zoom: cam.s / story.wide.s };
+    return { t, scene: id, zoom: cam.s / story.wide.s, clip: R.clipAlpha };
   }
   function vein(app, R) { const b = SP.bodies[2], A = R.mm(SP.W + 1.5, b.ym); return [A[0] + 14, A[1] + 26]; }
 
@@ -175,7 +181,7 @@
   function describe(app) {
     const c = app.cal.canal, H = app.S.heart, b = app.S.bones, csf = app.worldA.csf;
     return {
-      plate: app.cal.json.plate, anchors: app.cal.nAnchors, residPx: app.cal.residPx, roundTripMM: app.cal.roundTripMM, pxPerMM: app.cal.pxPerMM,
+      plate: app.cal.json.plate, clip: app.clip ? { clip: app.clip.m.clip, loop: app.clip.m.loop, frames: app.clip.m.frames, scale: app.clip.m.scale } : null, anchors: app.cal.nAnchors, residPx: app.cal.residPx, roundTripMM: app.cal.roundTripMM, pxPerMM: app.cal.pxPerMM,
       canal: { dRef: c.dRef, dMin: c.dMin, yMin: c.yMin, narrowing: c.narrowing },
       heart: { hr: H.hr, T: H.T, sys: H.sys, dia: H.dia, map: H.map, co: H.co, csfSV: H.csfSV, Tej: H.Tej },
       csf: { alpha: csf.alpha, alphaMin: csf.alphaMin, delta: csf.delta, vRefPk: app.hud.vRefPk, vMinPk: app.hud.vMinPk, qPk: app.hud.qPk },

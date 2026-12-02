@@ -10,7 +10,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ?
 const plate = arg('plate', 'placeholder');
 const { srv, url } = await serve();
 const b = await browser();
-const { page, info } = await monitorPage(b, url, plate);
+const { page, info } = await monitorPage(b, url, plate, arg('noclip') ? '&clip=0' : ''); // --noclip: still plate only
 const t0 = Date.now();
 
 if (arg('info')) console.log(JSON.stringify(info, null, 1));
@@ -25,7 +25,7 @@ if (stills) {
     const r = await page.evaluate((t) => renderAt(t), t);
     const f = `${out}_t${t.toFixed(2).padStart(5, '0')}.png`;
     fs.writeFileSync(f, await grab(page));
-    console.log(path.relative(ROOT, f), r.scene, `zoom ×${r.zoom.toFixed(2)}`);
+    console.log(path.relative(ROOT, f), r.scene, `zoom ×${r.zoom.toFixed(2)}`, `clip α ${r.clip.toFixed(2)}`);
   }
 }
 

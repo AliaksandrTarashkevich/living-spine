@@ -25,17 +25,19 @@
 <script src="js/app/story.js"></script>
 <script src="js/app/render.js"></script>
 <script src="js/app/hud.js"></script>
+<script src="js/app/clip.js"></script>
 <script src="js/app/main.js"></script>
 <script>
   // ?plate=<name> loads calibration/<name>.json and the plate it names.
   // ?play=1 plays in real time (preview); without it the page waits for renderAt(t) calls.
+  // ?clip=0 ignores calibration/<plate>.clip.json (still plate only).
   const q = new URLSearchParams(location.search);
-  window.ready = V4.init({ plate: q.get('plate') || 'placeholder' }).then((info) => {
+  window.ready = V4.init({ plate: q.get('plate') || 'placeholder', clip: q.get('clip') !== '0' }).then((info) => {
     window.info = info;
     if (q.get('play')) {
       document.body.classList.add('preview');
       const t0 = performance.now() / 1000 - Number(q.get('t') || 0);
-      const loop = () => { renderAt((performance.now() / 1000 - t0) % 30); requestAnimationFrame(loop); };
+      const loop = async () => { await renderAt((performance.now() / 1000 - t0) % 30); requestAnimationFrame(loop); };
       loop();
     } else renderAt(Number(q.get('t') || 0));
     return info;
