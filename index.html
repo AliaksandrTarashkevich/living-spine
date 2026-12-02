@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Living Spine: lumbar physiology simulation</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23ff5d5d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="spine"></canvas>
+    <div id="tip" hidden></div>
+  </main>
+
+  <aside id="panel">
+    <header>
+      <div class="eyebrow">Midsagittal section · L2 – S1</div>
+      <h1>Living Spine</h1>
+      <p class="sub">One heartbeat drives three solved models: pulsatile CSF in the dural sac, blood perfusing and draining the vertebral marrow, and nutrients diffusing into the avascular disc.</p>
+    </header>
+
+    <section class="card heart">
+      <h2><span class="dot"></span>Heart <em>3-element Windkessel</em></h2>
+      <canvas id="monitor" height="168"></canvas>
+      <div class="kv">
+        <div><span>BP</span><b id="bp">–</b></div>
+        <div><span>MAP</span><b id="map">–</b></div>
+        <div><span>Cardiac output</span><b id="co">–</b></div>
+      </div>
+      <label class="slider"><span>Heart rate <b id="hrVal">72 bpm</b></span><input id="hr" type="range" min="40" max="160" step="1" value="72"></label>
+      <div class="btns">
+        <button id="pause">Pause <kbd>Space</kbd></button>
+        <button id="slow">Slow-mo ¼×</button>
+        <button id="labels" class="on">Labels</button>
+      </div>
+    </section>
+
+    <section class="card csf">
+      <h2><span class="dot"></span>CSF <em>Womersley oscillatory flow</em></h2>
+      <canvas id="profile" height="118"></canvas>
+      <div class="kv four">
+        <div><span>Womersley α</span><b id="alpha">–</b></div>
+        <div><span>Stokes layer δ</span><b id="delta">–</b></div>
+        <div><span>Stroke volume</span><b id="sv">–</b></div>
+        <div><span>Lumbar CSF P</span><b id="pcsf">–</b></div>
+      </div>
+      <p class="note">Velocity across the sac at L3–L4, anterior → posterior. Large α means a flat core with thin wall layers that reverse first.</p>
+    </section>
+
+    <section class="card bone">
+      <h2><span class="dot"></span>Marrow <em>Darcy perfusion → basivertebral vein</em></h2>
+      <div class="kv four">
+        <div><span>Mean transit</span><b id="mtt">–</b></div>
+        <div><span>Perfusion</span><b>30 mL/min/100 mL</b></div>
+        <div><span>SO₂ in → out</span><b>97 → 72 %</b></div>
+        <div><span>Intraosseous P</span><b id="iop">–</b></div>
+      </div>
+      <div class="legend"><span>Deoxygenated</span><i id="so2bar"></i><span>Arterial</span></div>
+    </section>
+
+    <section class="card disc">
+      <h2><span class="dot"></span>Disc <em>O₂ · glucose · lactate reaction–diffusion</em></h2>
+      <div class="tabs" id="modes">
+        <button data-mode="glucose" class="on">Glucose</button>
+        <button data-mode="oxygen">O₂</button>
+        <button data-mode="ph">pH</button>
+        <button data-mode="risk">Cell survival</button>
+      </div>
+      <div class="legend"><span id="legLo">0</span><i id="discbar"></i><span id="legHi">5 mM</span></div>
+      <div class="clock"><span>Disc clock</span><b id="clk">0 h 00 min</b><span id="clkNote">since supply restored</span></div>
+      <label class="slider"><span>Time-lapse <b id="spdVal">3000×</b></span><input id="spd" type="range" min="0" max="1000" value="0"></label>
+      <label class="slider"><span>Endplate permeability <b id="permVal">100 %</b></span><input id="perm" type="range" min="5" max="100" step="1" value="100"></label>
+      <div class="kv four" id="discStats">
+        <div><span id="selName">L4–L5 centre pO₂</span><b id="cO">–</b></div>
+        <div><span>Centre glucose</span><b id="cG">–</b></div>
+        <div><span>Centre pH</span><b id="cP">–</b></div>
+        <div><span>Cells at risk</span><b id="risk">–</b></div>
+      </div>
+      <div class="btns"><button id="restart">Restart diffusion</button><button id="steady">Jump to steady state</button></div>
+      <p class="note">Click a disc to inspect it. Lower the endplate permeability to model a calcified endplate (a disc-degeneration pathway).</p>
+    </section>
+
+    <footer>Equations, parameters and sources: <a href="README.md">README.md</a> · hover the section for local values</footer>
+  </aside>
+
+  <script src="js/util.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/heart.js"></script>
+  <script src="js/csf.js"></script>
+  <script src="js/bone.js"></script>
+  <script src="js/disc.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
