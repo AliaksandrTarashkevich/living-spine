@@ -92,7 +92,20 @@ This is the only process without a solved field. The caption says so ("parameter
 
 ## 7. What may NOT move (checked on generated clips)
 
-Bone (cortex and trabeculae), endplates, the annulus, the herniation, spinous processes and the dura. If a generated clip is used under the overlays, the optical-flow check (`tools/flow.mjs`) measures motion inside bone ROIs and rejects takes with bone motion above **0.15 px/frame** (median) at plate scale.
+Bone (cortex and trabeculae), endplates, the annulus, the herniation, spinous processes and the dura. If a generated clip is used under the overlays, the optical-flow check (`tools/flow.mjs`, pyramid-free Lucas–Kanade with patch-mean removal, measured over 3-frame gaps) runs in three steps:
+
+1. It registers the clip to the plate.
+2. It measures the median motion inside the bone, disc, herniation, CSF and muscle ROIs, all taken from the calibration.
+3. It keeps the longest 2–4 s window in which **bone, disc and herniation stay below 0.6 mm/s** and **bone drifts less than 0.25 mm** from the window's first frame.
+
+The CSF and muscle ROIs are reported but not judged: there, motion is allowed.
+
+Tested on synthetic clips made from the placeholder:
+
+| Clip | Bone (median) | Result |
+|---|---|---|
+| Still + grain + flicker | 0.10 mm/s, drift 0.018 mm (the noise floor) | ACCEPT |
+| ±0.01 rad wobble at 0.7 Hz | 1.1 mm/s | REJECT |
 
 ## 8. Story and camera (30 s)
 

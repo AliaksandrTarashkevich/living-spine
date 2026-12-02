@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { ROOT, serve, browser, monitorPage } from './lib.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
-const plate = arg('plate', 'placeholder'), clip = path.resolve(ROOT, arg('clip')), W = Number(arg('w', 540));
+const plate = arg('plate', 'placeholder'), clip = path.resolve(ROOT, arg('clip')), W = Number(arg('w', 720)), GAP = Number(arg('gap', 3));
 const out = path.join(ROOT, arg('out', `renders/qa/${path.basename(clip, path.extname(clip))}`));
 const LIM = { speed: 0.6, drift: 0.25 }; // mm/s, mm
 
@@ -63,11 +63,15 @@ function lk(A, B, x, y, r = 6) {
     gx.push(ix); gy.push(iy); a0.push(samp(A, X, Y)); sxx += ix * ix; sxy += ix * iy; syy += iy * iy;
   }
   const det = sxx * syy - sxy * sxy, tr = sxx + syy, lmin = tr / 2 - Math.sqrt(Math.max(0, (tr * tr) / 4 - det));
-  if (lmin < 30) return null; // flat patch, no reliable motion
+  if (lmin < 150) return null; // flat patch, no reliable motion
+  // patch means are removed so a change of brightness (gloss shimmer, flicker) is not read as motion
+  const mA = a0.reduce((s, v) => s + v, 0) / a0.length, bs = new Float32Array(a0.length);
   let u = 0, v = 0;
   for (let it = 0; it < 5; it++) {
-    let bx = 0, by = 0, n = 0;
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = samp(B, x + i + u, y + j + v) - a0[n]; bx += gx[n] * d; by += gy[n] * d; n++; }
+    let bx = 0, by = 0, n = 0, mB = 0;
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { bs[n] = samp(B, x + i + u, y + j + v); mB += bs[n]; n++; }
+    mB /= n; n = 0;
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = bs[n] - mB - (a0[n] - mA); bx += gx[n] * d; by += gy[n] * d; n++; }
     const du = -(syy * bx - sxy * by) / det, dv = -(sxx * by - sxy * bx) / det;
     u += du; v += dv; if (Math.abs(du) + Math.abs(dv) < 0.005) break;
   }
@@ -86,12 +90,13 @@ for (const [k, polys] of Object.entries(rois)) {
 }
 const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const B = frames.map(blur);
-const per = []; // per frame step: median speed (mm/s) per ROI
-for (let f = 0; f < nF - 1; f++) {
+// per frame: median speed (mm/s) per ROI, measured over GAP frames (lowers the noise floor)
+const per = [];
+for (let f = 0; f + GAP < nF; f++) {
   const row = { t: +(f / fps).toFixed(3) };
   for (const [k, pts] of Object.entries(grids)) {
-    const m = []; for (const [x, y] of pts) { const d = lk(B[f], B[f + 1], x, y); if (d) m.push(Math.hypot(d[0], d[1])); }
-    row[k] = m.length ? +((med(m) / pxmm) * fps).toFixed(3) : null;
+    const m = []; for (const [x, y] of pts) { const d = lk(B[f], B[f + GAP], x, y); if (d) m.push(Math.hypot(d[0], d[1])); }
+    row[k] = m.length ? +((med(m) / pxmm) * (fps / GAP)).toFixed(3) : null;
   }
   per.push(row);
 }
@@ -114,7 +119,7 @@ for (let s = 0; s < per.length; s++) for (let e = s; e < per.length && e - s + 1
 }
 let winDrift = null;
 if (win) { // drift inside the chosen window
-  const f0 = Math.round(win.start * fps), f1 = Math.round(win.end * fps), m = [];
+  const f0 = Math.round(win.start * fps), f1 = Math.round(win.end * fps) + GAP - 1, m = [];
   for (const [x, y] of grids.bone) { const d = lk(B[f0], B[Math.min(f1, nF - 1)], x, y); if (d) m.push(Math.hypot(d[0], d[1])); }
   winDrift = m.length ? med(m) / pxmm : null;
 }
