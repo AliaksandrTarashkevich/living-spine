@@ -1,0 +1,100 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>placeholder plate</title></head>
+<body style="margin:0;background:#111">
+<canvas id="c" width="2880" height="3600" style="width:576px"></canvas>
+<script src="../monitor/js/phys/util.js"></script>
+<script src="../monitor/js/phys/geometry.js"></script>
+<script>
+// Layout-only placeholder plate, drawn from our own mm geometry through a KNOWN warp
+// (scale, 3° tilt, lumbar lordosis). The same warp writes calibration/placeholder.json
+// with "clicked" landmarks (±3 px deterministic jitter, like a human click), so we can check
+// how well the TPS calibration recovers the truth. Neutral colours, clearly not anatomy art.
+const W = 2880, H = 3600, S = 19, PHI = (-3 * Math.PI) / 180;
+const warp = (x, y) => {
+  const X = x + 0.0016 * (y - 56) ** 2, Y = y - 56;                 // lordosis: L4 most anterior
+  const u = X * Math.cos(PHI) - Y * Math.sin(PHI), v = X * Math.sin(PHI) + Y * Math.cos(PHI);
+  return [W / 2 + S * (u - 57), H / 2 - S * v];
+};
+const hern = (y) => 7.9 * Math.exp(-(((y - 38.6) / 3.6) ** 2));   // L4–L5 herniation, mm
+const canalA = (y) => SP.sas[0] + hern(y), canalP = () => SP.sas[1];
+const ctx = document.getElementById('c').getContext('2d');
+const path = (pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => { const p = warp(x, y); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); };
+const fill = (pts, f, s) => { path(pts); ctx.fillStyle = f; ctx.fill(); if (s) { ctx.strokeStyle = s; ctx.lineWidth = 6; ctx.stroke(); } };
+
+// neutral gradient background
+const g = ctx.createRadialGradient(W * 0.45, H * 0.5, 200, W * 0.5, H * 0.5, H * 0.75);
+g.addColorStop(0, '#2a2c30'); g.addColorStop(1, '#08090a');
+ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+const yLo = -14, yHi = 126;
+// prevertebral soft tissue, posterior fat, muscle
+fill([[-14, yLo], [-1, yLo], [-1, yHi], [-14, yHi]], '#34302f');
+fill([[94, yLo], [128, yLo], [128, yHi], [94, yHi]], '#4a3033');
+fill([[128, yLo], [140, yLo], [140, yHi], [128, yHi]], '#5a5440');
+ctx.strokeStyle = 'rgba(255,200,200,0.12)'; ctx.lineWidth = 3;
+for (let k = -40; k < 160; k += 2.2) { ctx.beginPath(); for (let i = 0; i <= 20; i++) { const yy = yLo + (i / 20) * (yHi - yLo), xx = 94 + ((k + 0.25 * (yy - yLo)) % 34 + 34) % 34; const p = warp(xx, yy); i ? ctx.lineTo(...p) : ctx.moveTo(...p); } ctx.stroke(); }
+// canal: epidural space, dura, CSF space
+fill([[SP.W, yLo], [SP.epiP[1], yLo], [SP.epiP[1], yHi], [SP.W, yHi]], '#3d3a36');
+const sas = []; for (let y = yHi; y >= yLo; y -= 0.5) sas.push([canalA(y), y]); for (let y = yLo; y <= yHi; y += 0.5) sas.push([canalP(y), y]);
+fill(sas, '#33424d', '#8a9aa6');
+ctx.strokeStyle = 'rgba(220,230,235,0.25)'; ctx.lineWidth = 4;
+for (let k = 0.15; k < 1; k += 0.12) { ctx.beginPath(); for (let y = yHi; y >= yLo; y -= 1) { const p = warp(canalA(y) + k * (canalP(y) - canalA(y)), y); y === yHi ? ctx.moveTo(...p) : ctx.lineTo(...p); } ctx.stroke(); }
+// bodies and discs
+for (const d of SP.discs) {
+  const pts = [];
+  for (let x = SP.discAnt(d, d.ym); x <= SP.W; x += 0.5) pts.push([x, SP.discHigh(d, x)]);
+  for (let x = SP.W; x >= 0; x -= 0.5) pts.push([x, SP.discLow(d, x)]);
+  fill(pts, '#8e959b');
+  const n = SP.nucleus(d), np = []; for (let a = 0; a < 6.3; a += 0.1) np.push([n.xc + n.ax * Math.cos(a), n.yc + n.ay * Math.sin(a)]);
+  fill(np, '#a9b0b6');
+}
+// herniation tongue at L4–L5
+const hp = [[SP.W - 1, 33], [SP.W - 1, 44]]; for (let y = 44; y >= 33; y -= 0.25) hp.push([canalA(y) - 0.3, y]);
+fill(hp, '#9aa1a7');
+for (const b of SP.bodies) {
+  const pts = [];
+  for (let x = 0; x <= SP.W; x += 0.5) pts.push([x, SP.bodyTop(b, x)]);
+  for (let y = b.y1; y >= b.y0; y -= 0.5) pts.push([SP.bodyPost(b, y), y]);
+  for (let x = SP.W; x >= 0; x -= 0.5) pts.push([x, SP.bodyBot(b, x)]);
+  for (let y = b.y0; y <= b.y1; y += 0.5) pts.push([SP.bodyAnt(b, y), y]);
+  fill(pts, '#6d5856', '#b8a9a0');
+  // basivertebral notch
+  fill([[SP.W - 3, b.ym - 1.6], [SP.W + 0.3, b.ym - 2.2], [SP.W + 0.3, b.ym + 2.2], [SP.W - 3, b.ym + 1.6]], '#3a2a2c');
+  fill(SP.archPts(b), '#655250', '#b8a9a0');
+}
+// ligamentum flavum between laminae
+for (let i = 0; i < SP.bodies.length - 1; i++) {
+  const a = SP.archYc(SP.bodies[i + 1]) + 11, c = SP.archYc(SP.bodies[i]) - 13;
+  fill([[57.6, a], [61.5, a], [61.5, c], [57.6, c]], '#8a7d48');
+}
+ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = '600 64px Menlo, monospace';
+ctx.fillText('PLACEHOLDER · LAYOUT ONLY · NOT ANATOMY', 120, H - 120);
+
+// ---------- calibration: clicked landmarks with deterministic jitter ----------
+const rnd = U.rng(42), jit = (p) => [Math.round(p[0] + (rnd() - 0.5) * 6), Math.round(p[1] + (rnd() - 0.5) * 6)];
+const anchors = {};
+const by = {}; for (const b of SP.bodies) by[b.name] = b;
+for (const n of ['L3', 'L4', 'L5']) {
+  const b = by[n];
+  anchors[`${n}.as`] = jit(warp(0, b.y1)); anchors[`${n}.ps`] = jit(warp(SP.W, b.y1));
+  anchors[`${n}.ai`] = jit(warp(0, b.y0)); anchors[`${n}.pi`] = jit(warp(SP.W, b.y0));
+  anchors[`${n}.bvf`] = jit(warp(SP.W, b.ym)); anchors[`${n}.sp`] = jit(warp(92.3, SP.archYc(b)));
+}
+const canal = [];
+const ys = []; for (let y = 112; y >= 0; y -= 6) ys.push(y); for (let y = 45; y >= 32; y -= 1.5) ys.push(y);
+[...new Set(ys.map((y) => +y.toFixed(1)))].sort((a, b) => b - a).forEach((y) => canal.push([jit(warp(canalA(y), y)), jit(warp(canalP(y), y))]));
+const calib = {
+  plate: { name: 'placeholder', file: 'placeholder.png', width: W, height: H },
+  note: 'generated by tools/placeholder.html: layout-only plate drawn from our own geometry through a known warp',
+  lambda: 0.02,
+  anchors,
+  measures: {
+    canal,
+    muscle: { poly: [[96, 118], [127, 118], [127, -6], [96, -6]].map((p) => jit(warp(...p))), fibre: [jit(warp(104, 10)), jit(warp(112, 100))] },
+    points: { lf: jit(warp(59.5, SP.archYc(by.L4) + 13)), fat: jit(warp(134, 60)) },
+  },
+  _truth: { S, phiDeg: -3, lordosis: 0.0016, herniation: { depth: 7.9, y: 38.6, sigma: 3.6 } },
+};
+window.result = { calib, png: document.getElementById('c').toDataURL('image/png'), truth: (x, y) => warp(x, y) };
+</script>
+</body></html>
