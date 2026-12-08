@@ -1,0 +1,10 @@
+.DS_Store
+.playwright-mcp/
+# plates, clips, renders and recordings stay out of git as numbered files
+assets/
+renders/
+recordings/
+frames/
+*.mp4
+*.mov
+*.webm

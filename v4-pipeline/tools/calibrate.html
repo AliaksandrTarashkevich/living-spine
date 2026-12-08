@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>v4 landmark calibration</title>
+<style>
+  body { margin: 0; background: #0b0f12; color: #d7e6ea; font: 12px Menlo, monospace; display: flex; height: 100vh; }
+  #side { width: 330px; padding: 10px; overflow: auto; border-right: 1px solid #1d2a30; }
+  #wrap { flex: 1; position: relative; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; }
+  button, select { background: #13202a; color: #d7e6ea; border: 1px solid #2c4552; padding: 4px 8px; font: inherit; margin: 2px 0; }
+  .k { cursor: pointer; padding: 1px 4px; } .k.on { background: #1d3b45; } .k.done { color: #5fe3d0; }
+  h3 { color: #5fe3d0; margin: 10px 0 4px; font-size: 12px; }
+  p { color: #8aa; margin: 4px 0; line-height: 1.4; }
+</style></head>
+<body>
+<div id="side">
+  <h3>v4 · landmark calibration</h3>
+  <p>Load: <code>?plate=&lt;calibration name&gt;</code>. Pick a key, click on the plate. Wheel = zoom, drag with right button or Shift = pan. Canal: click the anterior wall, then the posterior wall of the CSF space (inside the dura), at the same height; add many pairs around the herniation.</p>
+  <div id="keys"></div>
+  <h3>canal pairs <span id="nc"></span></h3>
+  <button id="canalBtn">click canal pairs</button> <button id="canalUndo">undo pair</button>
+  <h3>muscle</h3>
+  <button id="muscleBtn">click erector spinae outline</button> <button id="fibreBtn">2 points along a fibre</button>
+  <h3>points</h3>
+  <button id="lfBtn">ligamentum flavum</button> <button id="fatBtn">subcutaneous fat</button>
+  <h3>check</h3>
+  <p id="stat"></p>
+  <label><input type="checkbox" id="model" checked> show mapped model outlines</label><br>
+  <button id="save">download calibration JSON</button>
+</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<script src="../monitor/js/phys/util.js"></script>
+<script src="../monitor/js/phys/geometry.js"></script>
+<script src="../monitor/js/app/calib.js"></script>
+<script>
+// ?plate=<name>               interactive editor for calibration/<name>.json
+// ?plate=<name>&grid=x,y,w    static crop of the plate (w px wide) with a labelled pixel grid and
+//                             the current calibration drawn on top, for reading coordinates off a screenshot
+const q = new URLSearchParams(location.search), name = q.get('plate') || 'placeholder';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let J, img, cal = null, view = { x: 0, y: 0, s: 0.2 }, mode = { kind: 'anchor', key: null }, pend = null;
+const KEYS = Object.keys(V4.anchorMM());
+async function boot() {
+  J = await (await fetch(`../calibration/${name}.json`)).json();
+  J.anchors = J.anchors || {}; J.measures = J.measures || { canal: [], points: {} }; J.measures.points = J.measures.points || {};
+  img = new Image(); img.src = `../assets/plates/${J.plate.file}`; await img.decode();
+  J.plate.width = img.naturalWidth; J.plate.height = img.naturalHeight;
+  if (q.get('grid')) return gridMode();
+  ui(); resize(); refit();
+}
+function refit() { try { cal = new V4.Calibration(J); } catch (e) { cal = null; } stat(); draw(); }
+function stat() {
+  const done = KEYS.filter((k) => J.anchors[k]).length;
+  document.getElementById('stat').textContent = cal ? `${done}/${KEYS.length} anchors · rms ${cal.residPx.toFixed(1)} px · ${cal.pxPerMM.toFixed(1)} px/mm · canal ${cal.canal.dRef.toFixed(1)} → ${cal.canal.dMin.toFixed(1)} mm (−${Math.round(cal.canal.narrowing * 100)} %)` : `${done}/${KEYS.length} anchors (need ≥4 plus canal pairs)`;
+  document.getElementById('nc').textContent = `(${J.measures.canal.length})`;
+}
+function ui() {
+  const box = document.getElementById('keys'); box.innerHTML = '';
+  for (const k of KEYS) {
+    const d = document.createElement('div'); d.className = 'k' + (J.anchors[k] ? ' done' : '') + (mode.key === k ? ' on' : '');
+    d.textContent = `${k.padEnd(7)} ${V4.ANCHOR_HELP[k.split('.')[1]]}`; d.title = 'click to select, double-click to clear';
+    d.onclick = () => { mode = { kind: 'anchor', key: k }; ui(); };
+    d.ondblclick = () => { delete J.anchors[k]; ui(); refit(); };
+    box.appendChild(d);
+  }
+}
+const set = (kind) => () => { mode = { kind }; pend = []; if (kind === 'muscle') J.measures.muscle = { poly: [], fibre: J.measures.muscle?.fibre || [] }; if (kind === 'fibre') { J.measures.muscle = J.measures.muscle || { poly: [] }; J.measures.muscle.fibre = []; } };
+document.getElementById('canalBtn').onclick = set('canal');
+document.getElementById('canalUndo').onclick = () => { J.measures.canal.pop(); refit(); };
+document.getElementById('muscleBtn').onclick = set('muscle');
+document.getElementById('fibreBtn').onclick = set('fibre');
+document.getElementById('lfBtn').onclick = () => (mode = { kind: 'point', key: 'lf' });
+document.getElementById('fatBtn').onclick = () => (mode = { kind: 'point', key: 'fat' });
+document.getElementById('model').onchange = draw;
+document.getElementById('save').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(J, null, 1)], { type: 'application/json' })); a.download = `${name}.json`; a.click();
+};
+function resize() { const w = document.getElementById('wrap'); cv.width = w.clientWidth; cv.height = w.clientHeight; view.s = Math.min(cv.width / img.width, cv.height / img.height); view.x = 0; view.y = 0; draw(); }
+window.onresize = resize;
+const toPlate = (e) => [(e.offsetX - view.x) / view.s, (e.offsetY - view.y) / view.s].map(Math.round);
+let drag = null;
+cv.oncontextmenu = (e) => e.preventDefault();
+cv.onmousedown = (e) => {
+  if (e.button === 2 || e.shiftKey) { drag = [e.offsetX, e.offsetY, view.x, view.y]; return; }
+  const p = toPlate(e);
+  if (mode.kind === 'anchor' && mode.key) { J.anchors[mode.key] = p; const i = KEYS.indexOf(mode.key); mode.key = KEYS[i + 1] || null; ui(); refit(); }
+  else if (mode.kind === 'canal') { pend.push(p); if (pend.length === 2) { J.measures.canal.push(pend); pend = []; refit(); } else draw(); }
+  else if (mode.kind === 'muscle') { J.measures.muscle.poly.push(p); refit(); }
+  else if (mode.kind === 'fibre') { J.measures.muscle.fibre.push(p); if (J.measures.muscle.fibre.length === 2) mode = {}; refit(); }
+  else if (mode.kind === 'point') { J.measures.points[mode.key] = p; mode = {}; refit(); }
+};
+cv.onmousemove = (e) => { if (drag) { view.x = drag[2] + e.offsetX - drag[0]; view.y = drag[3] + e.offsetY - drag[1]; draw(); } };
+cv.onmouseup = () => (drag = null);
+cv.onwheel = (e) => { e.preventDefault(); const k = Math.exp(-e.deltaY * 0.0015), px = (e.offsetX - view.x) / view.s, py = (e.offsetY - view.y) / view.s; view.s *= k; view.x = e.offsetX - px * view.s; view.y = e.offsetY - py * view.s; draw(); };
+
+function overlay(g, T) { // T maps plate px → canvas px
+  const dot = (p, c, r = 4, label) => { const [x, y] = T(p); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (label) { g.fillStyle = '#fff'; g.font = '11px Menlo'; g.fillText(label, x + 6, y - 6); } };
+  if (cal && (!document.getElementById('model') || document.getElementById('model').checked)) {
+    const line = (pts, c, w = 1.5) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => { const p = T(cal.toPx(x, y)); i ? g.lineTo(...p) : g.moveTo(...p); }); g.stroke(); };
+    for (const b of SP.bodies) { const pts = []; for (let x = 0; x <= SP.W; x += 1) pts.push([x, SP.bodyTop(b, x)]); for (let y = b.y1; y >= b.y0; y -= 1) pts.push([SP.bodyPost(b, y), y]); for (let x = SP.W; x >= 0; x -= 1) pts.push([x, SP.bodyBot(b, x)]); for (let y = b.y0; y <= b.y1; y += 1) pts.push([SP.bodyAnt(b, y), y]); line(pts, 'rgba(95,227,208,0.9)'); }
+    const c = cal.canal, A = [], P = []; for (let y = c.yTop; y >= c.yBot; y -= 0.5) { A.push([c.a(y), y]); P.push([c.p(y), y]); }
+    line(A, 'rgba(255,178,122,0.95)'); line(P, 'rgba(255,178,122,0.95)');
+    for (const b of SP.bodies) line(SP.archPts(b).concat([SP.archPts(b)[0]]), 'rgba(95,227,208,0.45)', 1);
+  }
+  for (const [k, p] of Object.entries(J.anchors)) if (p) dot(p, '#5fe3d0', 4, k);
+  for (const [a, b] of J.measures.canal) { dot(a, '#ffb27a', 3); dot(b, '#ffb27a', 3); const A = T(a), B = T(b); g.strokeStyle = 'rgba(255,178,122,0.6)'; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); }
+  if (pend) for (const p of pend) dot(p, '#ff0', 4);
+  const m = J.measures.muscle; if (m) { g.strokeStyle = '#ff7a8a'; g.beginPath(); m.poly.forEach((p, i) => (i ? g.lineTo(...T(p)) : g.moveTo(...T(p)))); g.closePath(); g.stroke(); (m.fibre || []).forEach((p) => dot(p, '#ff7a8a', 4, 'fibre')); }
+  for (const [k, p] of Object.entries(J.measures.points || {})) dot(p, '#f6e27a', 4, k);
+}
+function draw() {
+  if (!img) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(img, view.x, view.y, img.width * view.s, img.height * view.s);
+  overlay(ctx, ([x, y]) => [view.x + x * view.s, view.y + y * view.s]);
+}
+async function gridMode() {
+  document.getElementById('side').style.display = 'none';
+  const [gx, gy, gw] = q.get('grid').split(',').map(Number), out = Number(q.get('size') || 1000), s = out / gw, gh = Math.round(gw * 1.0);
+  cv.width = out; cv.height = Math.round(gh * s); cv.style.position = 'static';
+  try { cal = new V4.Calibration(J); } catch (e) { cal = null; }
+  ctx.drawImage(img, gx, gy, gw, gh, 0, 0, out, cv.height);
+  const step = [10, 20, 25, 50, 100, 200, 250, 500].find((v) => gw / v <= 12) || 500;
+  ctx.font = '600 13px Menlo'; ctx.lineWidth = 1;
+  for (let x = Math.ceil(gx / step) * step; x < gx + gw; x += step) { const X = (x - gx) * s; ctx.strokeStyle = 'rgba(0,255,200,0.55)'; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, cv.height); ctx.stroke(); ctx.fillStyle = '#000'; ctx.fillRect(X + 2, 2, 44, 16); ctx.fillStyle = '#0fc'; ctx.fillText(x, X + 4, 15); }
+  for (let y = Math.ceil(gy / step) * step; y < gy + gh; y += step) { const Y = (y - gy) * s; ctx.strokeStyle = 'rgba(0,255,200,0.55)'; ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(out, Y); ctx.stroke(); ctx.fillStyle = '#000'; ctx.fillRect(2, Y + 2, 44, 16); ctx.fillStyle = '#0fc'; ctx.fillText(y, 4, Y + 15); }
+  if (q.get('overlay') !== '0') overlay(ctx, ([x, y]) => [(x - gx) * s, (y - gy) * s]);
+  window.gridDone = true;
+}
+boot();
+</script>
+</body></html>

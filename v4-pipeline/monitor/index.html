@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPINE//LIVE v4 monitor</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; width: 1080px; height: 1350px; }
+  body.preview canvas { width: auto; height: 100vh; margin: 0 auto; }
+  #err { color: #f88; font: 14px Menlo, monospace; position: fixed; top: 8px; left: 8px; white-space: pre; }
+</style>
+</head>
+<body>
+<canvas id="frame" width="1080" height="1350"></canvas>
+<div id="err"></div>
+<script src="js/phys/util.js"></script>
+<script src="js/phys/geometry.js"></script>
+<script src="js/phys/heart.js"></script>
+<script src="js/phys/csf4.js"></script>
+<script src="js/phys/bone.js"></script>
+<script src="js/phys/disc.js"></script>
+<script src="js/phys/muscle.js"></script>
+<script src="js/app/calib.js"></script>
+<script src="js/app/world.js"></script>
+<script src="js/app/story.js"></script>
+<script src="js/app/render.js"></script>
+<script src="js/app/hud.js"></script>
+<script src="js/app/clip.js"></script>
+<script src="js/app/main.js"></script>
+<script>
+  // ?plate=<name> loads calibration/<name>.json and the plate it names.
+  // ?play=1 plays in real time (preview); without it the page waits for renderAt(t) calls.
+  // ?clip=0 ignores calibration/<plate>.clip.json (still plate only).
+  const q = new URLSearchParams(location.search);
+  window.ready = V4.init({ plate: q.get('plate') || 'placeholder', clip: q.get('clip') !== '0' }).then((info) => {
+    window.info = info;
+    if (q.get('play')) {
+      document.body.classList.add('preview');
+      const t0 = performance.now() / 1000 - Number(q.get('t') || 0);
+      const loop = async () => { await renderAt((performance.now() / 1000 - t0) % 30); requestAnimationFrame(loop); };
+      loop();
+    } else renderAt(Number(q.get('t') || 0));
+    return info;
+  }).catch((e) => { document.getElementById('err').textContent = e.stack || e; throw e; });
+</script>
+</body>
+</html>
