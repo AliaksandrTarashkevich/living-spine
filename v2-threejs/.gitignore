@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+renders/
+recordings/
+*.mp4
+*.mov
+*.webm
