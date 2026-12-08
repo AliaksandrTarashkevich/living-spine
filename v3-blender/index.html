@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Living Spine v3 · Blender + live physics</title>
+  <link rel="stylesheet" href="composite.css?v=3">
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-id">
+        <div class="t1">lumbar spine · sagittal</div>
+        <div class="t2">L4 body ≈ 26 mm · Cycles render</div>
+        <div class="t3"><span class="rec"></span>LIVE <span id="clock">00:00.0</span><span class="rt" id="rt">1:1</span></div>
+      </div>
+      <div class="trace"><div class="lab">HR</div><div class="big green" id="hr">72</div><canvas id="tr-ecg"></canvas></div>
+      <div class="trace"><div class="lab">ART mmHg</div><div class="big yellow" id="bp">117/77</div><canvas id="tr-pa"></canvas></div>
+      <div class="trace"><div class="lab">CSF L3–L4 mm/s</div><div class="big cyan" id="csfv">0.0</div><canvas id="tr-csf"></canvas></div>
+      <div class="trace"><div class="lab">IOP mmHg</div><div class="big white" id="iop">24</div><canvas id="tr-iop"></canvas></div>
+      <div class="phase">
+        <canvas id="ring" width="96" height="96"></canvas>
+        <div><div class="ph" id="ph">SYSTOLE</div><div class="phs" id="phs">CSF pushed down</div></div>
+      </div>
+      <div class="hud-num">
+        <div>stroke vol <b id="sv">0.27</b> mL</div>
+        <div>Womersley α <b id="alpha">26</b></div>
+        <div>marrow MTT <b id="mtt">19.9</b> s</div>
+      </div>
+    </header>
+
+    <main id="stagewrap">
+      <div class="gauge left"><div class="glab">CSF</div><div class="gbar"><div id="gfill"></div><div class="gzero"></div></div><div class="gunit">mm/s</div></div>
+      <div id="stage"></div>
+      <div class="gauge right"><div class="glab">LEVEL</div><div id="ruler"></div></div>
+    </main>
+
+    <footer id="foot">
+      <div class="scene">
+        <div class="progress"><div id="prog"></div></div>
+        <div class="sn" id="sn">01 · LUMBAR SPINE</div>
+        <div class="sd" id="sd"></div>
+        <div class="nav" id="nav"></div>
+      </div>
+      <div class="code">
+        <div class="ch"><span>model.js</span><span class="run">running</span></div>
+        <pre id="code"></pre>
+      </div>
+      <div class="profile">
+        <div class="ch"><span>PROFILE ACROSS CANAL</span><span class="dim">Womersley, 12 harmonics</span></div>
+        <canvas id="prof"></canvas>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Physics: v1 modules, unchanged -->
+  <script src="../js/util.js"></script>
+  <script src="../js/geometry.js"></script>
+  <script src="../js/heart.js"></script>
+  <script src="../js/csf.js"></script>
+  <script src="../js/bone.js"></script>
+  <script src="../js/disc.js"></script>
+  <!-- Camera homographies exported by scripts/build_scene.py -->
+  <script src="cameras.js?v=3"></script>
+  <script src="composite.js?v=3"></script>
+</body>
+</html>
