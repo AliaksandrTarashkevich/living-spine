@@ -1,6 +1,6 @@
 # SPINE//LIVE v4: kiosa's pipeline with physics we actually compute
 
-This is a reproduction of kiosa's prompt pack B (`../reference/prompt-pack.webp`, steps 1–5): a photoreal plate from an image model, an HTML medical-monitor UI, frame-by-frame Playwright rendering and ffmpeg encoding into a 30 s, 1080×1350, 30 fps loop with push-ins on every process.
+This is a reproduction of kiosa's prompt pack B (steps 1–5; the pack itself is not included in this repo): a photoreal plate from an image model, an HTML medical-monitor UI, frame-by-frame Playwright rendering and ffmpeg encoding into a 30 s, 1080×1350, 30 fps loop with push-ins on every process.
 
 The difference from kiosa's version is that every moving mark comes from a solved model. The models are our v1 physics (Windkessel, Womersley, Darcy, reaction–diffusion), positioned on the plate through a landmark calibration. Only the still plate is generated.
 
@@ -62,4 +62,4 @@ The top strip shows ECG, CSF flow, CSF velocity (reference vs stenosis), the car
 
 - The overlays follow our idealised 2-D geometry, warped onto the plate by 18 landmarks. Where the generated anatomy is not anatomically consistent (a body of the wrong shape, a canal that wanders), the warp follows the clicks, not the truth.
 - CSF section ∝ AP width (roots displaced, not crowded). Respiration is shown but not coupled. Muscle perfusion is parameterised, not solved.
-- Kiosa's frames in `../reference/` are never used in a render.
+- Kiosa's frames are never used in a render, and they are not part of this repo.
